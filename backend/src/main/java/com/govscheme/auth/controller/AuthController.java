@@ -1,5 +1,7 @@
 package com.govscheme.auth.controller;
 
+import com.govscheme.auth.dto.LoginRequest;
+import com.govscheme.auth.dto.LoginResponse;
 import com.govscheme.auth.dto.RegisterRequest;
 import com.govscheme.auth.dto.RegisterResponse;
 import com.govscheme.auth.service.AuthService;
@@ -25,5 +27,10 @@ public class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     public RegisterResponse register(@Valid @RequestBody RegisterRequest request) {
         return authService.register(request);
+    }
+
+    @PostMapping("/login")
+    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
     }
 }
