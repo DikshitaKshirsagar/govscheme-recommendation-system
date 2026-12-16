@@ -1,1 +1,18 @@
-Full stack compose file - to be filled later
+services:
+  mysql:
+    image: mysql:8
+    container_name: govscheme-db
+    environment:
+      MYSQL_ROOT_PASSWORD: devpass
+      MYSQL_DATABASE: govscheme
+    ports:
+      - "3306:3306"
+
+  backend:
+    build: ./backend      # placeholder: Dev 1's Dockerfile comes later
+
+  ai-service:
+    build: ./ai-service   # placeholder: Dev 3's Dockerfile comes later
+
+  frontend:
+    build: ./frontend     # placeholder: Dev 2's Dockerfile comes later
