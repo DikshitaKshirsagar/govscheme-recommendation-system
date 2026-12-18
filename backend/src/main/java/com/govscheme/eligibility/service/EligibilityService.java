@@ -1,0 +1,96 @@
+package com.govscheme.eligibility.service;
+
+import com.govscheme.eligibility.dto.EligibleSchemeResponse;
+import com.govscheme.eligibility.dto.RuleResult;
+import com.govscheme.eligibility.dto.SchemeOutcome;
+import com.govscheme.profile.dto.ProfileResponse;
+import com.govscheme.profile.service.ProfileService;
+import com.govscheme.scheme.entity.Scheme;
+import com.govscheme.scheme.entity.SchemeEligibilityRule;
+import com.govscheme.scheme.repository.SchemeEligibilityRuleRepository;
+import com.govscheme.scheme.repository.SchemeRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+@Transactional(readOnly = true)
+public class EligibilityService {
+
+    private final SchemeRepository schemes;
+    private final SchemeEligibilityRuleRepository ruleRepository;
+    private final ProfileService profiles;
+
+    public EligibilityService(SchemeRepository schemes,
+                              SchemeEligibilityRuleRepository ruleRepository,
+                              ProfileService profiles) {
+        this.schemes = schemes;
+        this.ruleRepository = ruleRepository;
+        this.profiles = profiles;
+    }
+
+    public List<EligibleSchemeResponse> findEligibleSchemes(Long userId) {
+        ProfileResponse profile = profiles.get(userId);
+
+        List<Scheme> publicSchemes = schemes.findAllPublicWithLocations();
+        if (publicSchemes.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> schemeIds = publicSchemes.stream().map(Scheme::getId).toList();
+        Map<Long, List<SchemeEligibilityRule>> rulesByScheme = ruleRepository.findAllBySchemeIds(schemeIds)
+                .stream()
+                .collect(Collectors.groupingBy(rule -> rule.getScheme().getId()));
+
+        return publicSchemes.stream()
+                .map(scheme -> runFunnel(scheme, rulesByScheme.getOrDefault(scheme.getId(), List.of()), profile))
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
+    private Optional<EligibleSchemeResponse> runFunnel(Scheme scheme,
+                                                       List<SchemeEligibilityRule> rules,
+                                                       ProfileResponse profile) {
+        // Step 1: location filter
+        SchemeOutcome location = LocationFilter.check(scheme.getLocations(), profile);
+        if (location.result() == RuleResult.NO_MATCH) {
+            return Optional.empty();
+        }
+
+        // Step 2: basic eligibility (age and category only)
+        if (!BasicEligibilityFilter.couldBeEligible(rules, profile)) {
+            return Optional.empty();
+        }
+
+        // Step 3: detailed eligibility (all rules, including missing-data detection)
+        SchemeOutcome detailed = SchemeEvaluator.evaluate(rules, profile);
+        if (detailed.result() == RuleResult.NO_MATCH) {
+            return Optional.empty();
+        }
+
+        Set<String> missingFields = new LinkedHashSet<>(location.missingFields());
+        missingFields.addAll(detailed.missingFields());
+        boolean needsMoreInfo = !missingFields.isEmpty();
+
+        List<String> matchReasons = needsMoreInfo
+                ? List.of()
+                : MatchReasonBuilder.build(detailed.matchedRules(), profile);
+
+        return Optional.of(new EligibleSchemeResponse(
+                scheme.getId(),
+                scheme.getName(),
+                scheme.getDescription(),
+                scheme.getCategory(),
+                scheme.getStatus(),
+                scheme.getApplicationDeadline(),
+                needsMoreInfo,
+                List.copyOf(missingFields),
+                matchReasons));
+    }
+}

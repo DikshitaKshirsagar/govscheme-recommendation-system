@@ -39,6 +39,19 @@ public interface SchemeRepository extends JpaRepository<Scheme, Long> {
             """)
     Optional<Scheme> findWithDetailsById(@Param("id") Long id);
 
+    /** Loads all public schemes together with their location rows, in a single query. */
+    @Query("""
+            select distinct s from Scheme s
+              left join fetch s.locations
+             where s.status in :statuses
+             order by s.id
+            """)
+    List<Scheme> findByStatusInWithLocations(@Param("statuses") Collection<SchemeStatus> statuses);
+
+    default List<Scheme> findAllPublicWithLocations() {
+        return findByStatusInWithLocations(PUBLIC_STATUSES);
+    }
+
     /** Marks ACTIVE schemes whose deadline is on or before the given date as EXPIRING_SOON. */
     @Modifying
     @Query("""
