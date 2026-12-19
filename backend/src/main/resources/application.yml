@@ -3,3 +3,10 @@ spring:
     name: govscheme-backend
   profiles:
     active: dev
+
+ai:
+  service:
+    base-url: ${AI_SERVICE_BASE_URL:http://localhost:8000}
+    connect-timeout-ms: 2000
+    read-timeout-ms: 3000
+    retry-backoff-ms: 300

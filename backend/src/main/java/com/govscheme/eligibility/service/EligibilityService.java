@@ -35,9 +35,13 @@ public class EligibilityService {
         this.profiles = profiles;
     }
 
+    /** Loads the user's saved profile, then finds the schemes the user may qualify for. */
     public List<EligibleSchemeResponse> findEligibleSchemes(Long userId) {
-        ProfileResponse profile = profiles.get(userId);
+        return findEligibleSchemes(profiles.get(userId));
+    }
 
+    /** Finds the schemes that the given profile may qualify for. */
+    public List<EligibleSchemeResponse> findEligibleSchemes(ProfileResponse profile) {
         List<Scheme> publicSchemes = schemes.findAllPublicWithLocations();
         if (publicSchemes.isEmpty()) {
             return List.of();
