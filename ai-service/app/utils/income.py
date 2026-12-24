@@ -8,9 +8,14 @@ AMOUNT = re.compile(
     r"(?:\s*(lakhs?|lac|crores?)\b)?"
 )
 
-# "not more than" and "not less than" must not match both lists.
-MAX_PHRASES = r"not exceed|not more than|up ?to|below|(?<!not )less than|maximum"
-MIN_PHRASES = r"not less than|at least|minimum|(?<!not )more than|above"
+# "not more than" and "not be more than" must not also match the minimum list.
+MAX_PHRASES = (r"not (?:be )?(?:more than|exceed(?:ing)?)|up ?to|below|"
+               r"(?<!not )(?<!not be )less than|maximum")
+MIN_PHRASES = (r"not (?:be )?less than|at least|minimum|"
+               r"(?<!not )(?<!not be )more than|above")
+
+# Split into sentences without breaking "Rs. 2,50,000" at its full stop.
+SENTENCE_SPLIT = re.compile(r"(?<!\bRs)(?<!\brs)\.\s+(?=[A-Z])")
 
 
 def parse_income_rule(text):
@@ -26,3 +31,13 @@ def parse_income_rule(text):
     number, unit = amounts[0]
     value = float(number.replace(",", "")) * MULTIPLIERS.get(unit, 1)
     return ("<=" if is_max else ">=", round(value))
+
+
+def extract_income_rule(eligibility_text):
+    """Find the income sentence in a paragraph of eligibility text and parse it."""
+    for sentence in SENTENCE_SPLIT.split(eligibility_text or ""):
+        if "income" in sentence.lower() and "tax" not in sentence.lower():
+            rule = parse_income_rule(sentence)
+            if rule:
+                return rule
+    return None

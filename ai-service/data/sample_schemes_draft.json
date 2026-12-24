@@ -1,0 +1,11 @@
+[
+  {"id": 1, "name": "Mukhyamantri Majhi Ladki Bahin Yojana", "category": "Financial Assistance",
+   "description": "Monthly financial support of Rs. 1,500, paid by direct bank transfer, to eligible women of Maharashtra.",
+   "eligibility": "Applicant must be a woman living in Maharashtra, aged between 21-65 years. Annual income of the family should not exceed Rs. 2,50,000/-. No family member should be an income tax payer. Bank account must be linked with Aadhaar."},
+  {"id": 2, "name": "Rajarshi Chhatrapati Shahu Maharaj Shikshan Shulkh Shishyavrutti Yojana (EBC)", "category": "Education",
+   "description": "Pays part of the tuition and exam fees of students in higher and technical education, based on family income.",
+   "eligibility": "Student must be a domicile of Maharashtra and admitted through the Centralized Admission Process (CAP). The total annual income of family / guardian should not be more than 8 Lakhs. Minimum 50% attendance in the previous semester. Only 2 children of one family can get the benefit."},
+  {"id": 3, "name": "Namo Shetkari Mahasanman Nidhi Yojana", "category": "Financial Assistance",
+   "description": "An additional Rs. 6,000 per year, in three instalments of Rs. 2,000, for farmer families of Maharashtra.",
+   "eligibility": "Farmer must be a resident of Maharashtra with cultivable land in his/her name. Must be a beneficiary of PM-KISAN. Aadhaar-linked bank account is compulsory. Institutional landholders and income tax payers are not eligible."}
+]
