@@ -55,6 +55,15 @@ class Profile(CamelModel):
 
 # ---------- request ----------
 
+class Rule(CamelModel):
+    """One eligibility rule. The value is always text."""
+
+    field: str
+    operator: Literal[">=", "<=", "=", "IN"]
+    value: str
+    logical_group: int = 1
+
+
 class SchemeSummary(CamelModel):
     """The small part of a scheme that is needed for ranking."""
 
@@ -62,6 +71,9 @@ class SchemeSummary(CamelModel):
     name: str = Field(min_length=1, max_length=200)
     description: str = Field(max_length=4000)
     category: str = Field(min_length=1, max_length=50)
+    rules: list[Rule] = Field(default_factory=list)
+    state_ids: list[int] = Field(default_factory=list)
+    district_ids: list[int] = Field(default_factory=list)
 
 
 class RecommendRequest(CamelModel):
