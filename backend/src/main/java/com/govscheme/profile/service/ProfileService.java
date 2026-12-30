@@ -51,8 +51,14 @@ public class ProfileService {
         });
 
         profile.setUserType(request.userType());
-        profile.setAge(request.age());
+        profile.setDateOfBirth(request.dateOfBirth());
+        profile.setGender(request.gender());
         profile.setCategory(request.category());
+        profile.setMaritalStatus(request.maritalStatus());
+        profile.setResidenceArea(request.residenceArea());
+        profile.setRationCardType(request.rationCardType());
+        profile.setDisabilityPercentage(request.disabilityPercentage());
+        profile.setBelongsToMinority(request.belongsToMinority());
         profile.setStateId(request.stateId());
         profile.setDistrictId(request.districtId());
         profile.setTalukaId(request.talukaId());
@@ -129,8 +135,15 @@ public class ProfileService {
         Long id = profile.getId();
         return new ProfileResponse(
                 profile.getUserType(),
-                profile.getAge(),
+                AgeCalculator.currentAge(profile.getDateOfBirth()),
+                profile.getDateOfBirth(),
+                profile.getGender(),
                 profile.getCategory(),
+                profile.getMaritalStatus(),
+                profile.getResidenceArea(),
+                profile.getRationCardType(),
+                profile.getDisabilityPercentage(),
+                profile.getBelongsToMinority(),
                 profile.getStateId(),
                 profile.getDistrictId(),
                 profile.getTalukaId(),
