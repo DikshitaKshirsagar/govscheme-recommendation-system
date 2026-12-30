@@ -10,7 +10,7 @@ import java.util.function.Function;
 
 /**
  * Maps each valid rule field name to the matching value in the user's profile.
- * The list of names is documented in docs/eligibility-rule-fields.md.
+ * The list of names is documented in docs/profile-fields-v2.md and docs/eligibility-rule-fields.md.
  */
 public final class ProfileFields {
 
@@ -19,7 +19,14 @@ public final class ProfileFields {
     static {
         FIELDS.put("userType", ProfileResponse::userType);
         FIELDS.put("age", ProfileResponse::age);
+        FIELDS.put("gender", ProfileResponse::gender);
         FIELDS.put("category", ProfileResponse::category);
+        FIELDS.put("maritalStatus", ProfileResponse::maritalStatus);
+        FIELDS.put("residenceArea", ProfileResponse::residenceArea);
+        FIELDS.put("rationCardType", ProfileResponse::rationCardType);
+        FIELDS.put("disabilityPercentage", ProfileResponse::disabilityPercentage);
+        FIELDS.put("belongsToMinority", ProfileResponse::belongsToMinority);
+
         FIELDS.put("stateId", ProfileResponse::stateId);
         FIELDS.put("districtId", ProfileResponse::districtId);
         FIELDS.put("talukaId", ProfileResponse::talukaId);

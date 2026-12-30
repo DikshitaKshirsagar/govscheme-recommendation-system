@@ -14,7 +14,13 @@ public final class MatchReasonBuilder {
     private static final Map<String, String> LABELS = Map.ofEntries(
             Map.entry("userType", "User type"),
             Map.entry("age", "Age"),
+            Map.entry("gender", "Gender"),
             Map.entry("category", "Category"),
+            Map.entry("maritalStatus", "Marital status"),
+            Map.entry("residenceArea", "Area of residence"),
+            Map.entry("rationCardType", "Ration card"),
+            Map.entry("disabilityPercentage", "Disability percentage"),
+            Map.entry("belongsToMinority", "Minority community"),
             Map.entry("stateId", "State"),
             Map.entry("districtId", "District"),
             Map.entry("talukaId", "Taluka"),

@@ -13,6 +13,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
+import java.time.LocalDate;
+
 @Entity
 @Table(name = "profiles")
 public class Profile {
@@ -29,11 +31,32 @@ public class Profile {
     @Column(name = "user_type", nullable = false, length = 20)
     private UserType userType;
 
-    @Column(name = "age")
-    private Integer age;
+    /** The age is never stored. It is computed from this date, so it never goes out of date. */
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;
+
+    @Column(name = "gender", length = 10)
+    private String gender;
 
     @Column(name = "category", length = 30)
     private String category;
+
+    @Column(name = "marital_status", length = 30)
+    private String maritalStatus;
+
+    @Column(name = "residence_area", length = 10)
+    private String residenceArea;
+
+    @Column(name = "ration_card_type", length = 15)
+    private String rationCardType;
+
+    /** 0 means no disability. */
+    @Column(name = "disability_percentage")
+    private Integer disabilityPercentage;
+
+    /** YES or NO. The religion itself is never stored. */
+    @Column(name = "belongs_to_minority", length = 3)
+    private String belongsToMinority;
 
     @Column(name = "state_id")
     private Long stateId;
@@ -67,12 +90,20 @@ public class Profile {
         this.userType = userType;
     }
 
-    public Integer getAge() {
-        return age;
+    public LocalDate getDateOfBirth() {
+        return dateOfBirth;
     }
 
-    public void setAge(Integer age) {
-        this.age = age;
+    public void setDateOfBirth(LocalDate dateOfBirth) {
+        this.dateOfBirth = dateOfBirth;
+    }
+
+    public String getGender() {
+        return gender;
+    }
+
+    public void setGender(String gender) {
+        this.gender = gender;
     }
 
     public String getCategory() {
@@ -81,6 +112,46 @@ public class Profile {
 
     public void setCategory(String category) {
         this.category = category;
+    }
+
+    public String getMaritalStatus() {
+        return maritalStatus;
+    }
+
+    public void setMaritalStatus(String maritalStatus) {
+        this.maritalStatus = maritalStatus;
+    }
+
+    public String getResidenceArea() {
+        return residenceArea;
+    }
+
+    public void setResidenceArea(String residenceArea) {
+        this.residenceArea = residenceArea;
+    }
+
+    public String getRationCardType() {
+        return rationCardType;
+    }
+
+    public void setRationCardType(String rationCardType) {
+        this.rationCardType = rationCardType;
+    }
+
+    public Integer getDisabilityPercentage() {
+        return disabilityPercentage;
+    }
+
+    public void setDisabilityPercentage(Integer disabilityPercentage) {
+        this.disabilityPercentage = disabilityPercentage;
+    }
+
+    public String getBelongsToMinority() {
+        return belongsToMinority;
+    }
+
+    public void setBelongsToMinority(String belongsToMinority) {
+        this.belongsToMinority = belongsToMinority;
     }
 
     public Long getStateId() {
