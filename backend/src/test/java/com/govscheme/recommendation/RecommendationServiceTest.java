@@ -1,6 +1,8 @@
 package com.govscheme.recommendation;
 
+import com.govscheme.eligibility.dto.EligibleScheme;
 import com.govscheme.eligibility.dto.EligibleSchemeResponse;
+import com.govscheme.profile.dto.ProfileRequest;
 import com.govscheme.profile.dto.ProfileResponse;
 import com.govscheme.profile.entity.UserType;
 import com.govscheme.recommendation.dto.AiRecommendRequest;
@@ -12,6 +14,10 @@ import com.govscheme.recommendation.service.RecommendationService;
 import com.govscheme.scheme.entity.SchemeStatus;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.RecordComponent;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -48,11 +54,12 @@ class RecommendationServiceTest {
     void givenEligibleDetailsExist_whenRanked_thenTheyAreKept() {
         RecommendationService service = serviceWith(request -> new AiRecommendResponse(List.of(
                 new AiRecommendResponse.Result(1L, 0.7, List.of()))));
-        EligibleSchemeResponse scheme = new EligibleSchemeResponse(
+        EligibleSchemeResponse summary = new EligibleSchemeResponse(
                 1L, "Needs income", "Description", "Education", SchemeStatus.ACTIVE, null,
                 true, List.of("annualIncome"), List.of());
 
-        RecommendedSchemeResponse result = service.rank(List.of(scheme), profile).get(0);
+        RecommendedSchemeResponse result =
+                service.rank(List.of(EligibleScheme.withoutDetails(summary)), profile).get(0);
 
         assertThat(result.name()).isEqualTo("Needs income");
         assertThat(result.needsMoreInfo()).isTrue();
@@ -97,22 +104,72 @@ class RecommendationServiceTest {
         assertThat(called).isFalse();
     }
 
+    // ---------- what is sent to the AI service ----------
+
     @Test
-    void whenRanked_thenOnlyTheProfileAndTheSchemeBasicsAreSentToTheAiService() {
+    void whenRanked_thenEachSchemeIsSentWithItsRulesAndLocations() {
         AtomicReference<AiRecommendRequest> sent = new AtomicReference<>();
         RecommendationService service = serviceWith(request -> {
             sent.set(request);
             return new AiRecommendResponse(List.of());
         });
+        EligibleScheme scheme = new EligibleScheme(
+                summary(7L, "Scheme seven"),
+                List.of(new EligibleScheme.Rule("gender", "=", "FEMALE", 1),
+                        new EligibleScheme.Rule("annualIncome", "<=", "250000", 1)),
+                List.of(1L),
+                List.of(10L, 11L));
 
-        service.rank(List.of(eligible(7L, "Scheme seven")), profile);
+        service.rank(List.of(scheme), profile);
 
-        assertThat(sent.get().profile()).isEqualTo(profile);
-        assertThat(sent.get().schemes()).containsExactly(
-                new AiRecommendRequest.Scheme(7L, "Scheme seven", "Description", "Education"));
+        assertThat(sent.get().schemes()).containsExactly(new AiRecommendRequest.Scheme(
+                7L, "Scheme seven", "Description", "Education",
+                List.of(new AiRecommendRequest.Rule("gender", "=", "FEMALE", 1),
+                        new AiRecommendRequest.Rule("annualIncome", "<=", "250000", 1)),
+                List.of(1L),
+                List.of(10L, 11L)));
     }
 
-    // ---------- retry and fallback (Day 40) ----------
+    @Test
+    void whenRanked_thenOnlyTheProfileFieldsUsedForRankingAreSent() {
+        AtomicReference<AiRecommendRequest> sent = new AtomicReference<>();
+        RecommendationService service = serviceWith(request -> {
+            sent.set(request);
+            return new AiRecommendResponse(List.of());
+        });
+        ProfileResponse fullProfile = new ProfileResponse(
+                UserType.STUDENT, 30, LocalDate.of(1996, 1, 1), "FEMALE", "SC", "WIDOWED",
+                "RURAL", "BPL", 50, "YES",
+                1L, 10L, 100L, null,
+                new ProfileRequest.Education("GRADUATE", "Computer Science"),
+                new ProfileRequest.Occupation("FARMER", new BigDecimal("2.5")),
+                new ProfileRequest.Income(new BigDecimal("200000")),
+                new ProfileRequest.Family(4));
+
+        service.rank(List.of(eligible(1L, "Only")), fullProfile);
+
+        AiRecommendRequest.Profile sentProfile = sent.get().profile();
+        assertThat(sentProfile.userType()).isEqualTo(UserType.STUDENT);
+        assertThat(sentProfile.age()).isEqualTo(30);
+        assertThat(sentProfile.districtId()).isEqualTo(10L);
+        assertThat(sentProfile.education().educationLevel()).isEqualTo("GRADUATE");
+        assertThat(sentProfile.income().annualIncome()).isEqualByComparingTo("200000");
+        assertThat(sentProfile.family().familySize()).isEqualTo(4);
+    }
+
+    @Test
+    void theProfileSentToTheAiServiceHasNoSensitiveFields() {
+        List<String> sentFields = Arrays.stream(AiRecommendRequest.Profile.class.getRecordComponents())
+                .map(RecordComponent::getName)
+                .toList();
+
+        assertThat(sentFields).doesNotContain(
+                "gender", "category", "maritalStatus", "residenceArea", "rationCardType",
+                "disabilityPercentage", "belongsToMinority", "dateOfBirth");
+        assertThat(sentFields).contains("userType", "age", "education", "occupation", "income", "family");
+    }
+
+    // ---------- retry and fallback ----------
 
     @Test
     void givenFirstCallFailsButRetrySucceeds_whenRanked_thenSchemesAreRanked() {
@@ -171,9 +228,13 @@ class RecommendationServiceTest {
         return schemes.stream().filter(s -> s.id().equals(id)).findFirst().orElseThrow();
     }
 
-    private static EligibleSchemeResponse eligible(Long id, String name) {
+    private static EligibleSchemeResponse summary(Long id, String name) {
         return new EligibleSchemeResponse(
                 id, name, "Description", "Education", SchemeStatus.ACTIVE, null,
                 false, List.of(), List.of());
+    }
+
+    private static EligibleScheme eligible(Long id, String name) {
+        return EligibleScheme.withoutDetails(summary(id, name));
     }
 }

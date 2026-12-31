@@ -1,6 +1,6 @@
 package com.govscheme.recommendation.service;
 
-import com.govscheme.eligibility.dto.EligibleSchemeResponse;
+import com.govscheme.eligibility.dto.EligibleScheme;
 import com.govscheme.eligibility.service.EligibilityService;
 import com.govscheme.profile.dto.ProfileResponse;
 import com.govscheme.profile.service.ProfileService;
@@ -33,7 +33,7 @@ public class UserRecommendationService {
 
     public List<RecommendedSchemeResponse> recommendationsFor(Long userId) {
         ProfileResponse profile = profiles.get(userId);
-        List<EligibleSchemeResponse> eligible = eligibility.findEligibleSchemes(profile);
+        List<EligibleScheme> eligible = eligibility.findEligibleSchemesWithDetails(profile);
         return ranking.rank(eligible, profile);
     }
 }

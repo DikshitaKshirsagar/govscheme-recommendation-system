@@ -1,5 +1,6 @@
 package com.govscheme.eligibility.service;
 
+import com.govscheme.eligibility.dto.EligibleScheme;
 import com.govscheme.eligibility.dto.EligibleSchemeResponse;
 import com.govscheme.eligibility.dto.RuleResult;
 import com.govscheme.eligibility.dto.SchemeOutcome;
@@ -7,6 +8,7 @@ import com.govscheme.profile.dto.ProfileResponse;
 import com.govscheme.profile.service.ProfileService;
 import com.govscheme.scheme.entity.Scheme;
 import com.govscheme.scheme.entity.SchemeEligibilityRule;
+import com.govscheme.scheme.entity.SchemeLocation;
 import com.govscheme.scheme.repository.SchemeEligibilityRuleRepository;
 import com.govscheme.scheme.repository.SchemeRepository;
 import org.springframework.stereotype.Service;
@@ -15,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -42,6 +45,13 @@ public class EligibilityService {
 
     /** Finds the schemes that the given profile may qualify for. */
     public List<EligibleSchemeResponse> findEligibleSchemes(ProfileResponse profile) {
+        return findEligibleSchemesWithDetails(profile).stream()
+                .map(EligibleScheme::summary)
+                .toList();
+    }
+
+    /** Same as above, but each scheme also carries its rules and locations (used for ranking). */
+    public List<EligibleScheme> findEligibleSchemesWithDetails(ProfileResponse profile) {
         List<Scheme> publicSchemes = schemes.findAllPublicWithLocations();
         if (publicSchemes.isEmpty()) {
             return List.of();
@@ -58,9 +68,9 @@ public class EligibilityService {
                 .toList();
     }
 
-    private Optional<EligibleSchemeResponse> runFunnel(Scheme scheme,
-                                                       List<SchemeEligibilityRule> rules,
-                                                       ProfileResponse profile) {
+    private Optional<EligibleScheme> runFunnel(Scheme scheme,
+                                               List<SchemeEligibilityRule> rules,
+                                               ProfileResponse profile) {
         // Step 1: location filter
         SchemeOutcome location = LocationFilter.check(scheme.getLocations(), profile);
         if (location.result() == RuleResult.NO_MATCH) {
@@ -86,7 +96,7 @@ public class EligibilityService {
                 ? List.of()
                 : MatchReasonBuilder.build(detailed.matchedRules(), profile);
 
-        return Optional.of(new EligibleSchemeResponse(
+        EligibleSchemeResponse summary = new EligibleSchemeResponse(
                 scheme.getId(),
                 scheme.getName(),
                 scheme.getDescription(),
@@ -95,6 +105,23 @@ public class EligibilityService {
                 scheme.getApplicationDeadline(),
                 needsMoreInfo,
                 List.copyOf(missingFields),
-                matchReasons));
+                matchReasons);
+
+        return Optional.of(new EligibleScheme(
+                summary,
+                rules.stream()
+                        .map(r -> new EligibleScheme.Rule(
+                                r.getField(), r.getOperator(), r.getValue(), r.getLogicalGroup()))
+                        .toList(),
+                scheme.getLocations().stream()
+                        .map(SchemeLocation::getStateId)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .toList(),
+                scheme.getLocations().stream()
+                        .map(SchemeLocation::getDistrictId)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .toList()));
     }
 }
