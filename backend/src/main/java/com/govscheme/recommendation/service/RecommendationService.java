@@ -1,6 +1,6 @@
 package com.govscheme.recommendation.service;
 
-import com.govscheme.eligibility.dto.EligibleSchemeResponse;
+import com.govscheme.eligibility.dto.EligibleScheme;
 import com.govscheme.profile.dto.ProfileResponse;
 import com.govscheme.recommendation.dto.AiRecommendRequest;
 import com.govscheme.recommendation.dto.AiRecommendResponse;
@@ -18,6 +18,8 @@ import java.util.Map;
  * Ranks the schemes a user is eligible for, using the AI service.
  * If the AI service fails, it is tried once more; if that also fails,
  * the eligible schemes are returned unranked instead of failing the request.
+ *
+ * Nothing about the user is ever written to the log, only error messages.
  */
 @Service
 public class RecommendationService {
@@ -35,7 +37,7 @@ public class RecommendationService {
         this.retryBackoffMs = retryBackoffMs;
     }
 
-    public List<RecommendedSchemeResponse> rank(List<EligibleSchemeResponse> eligible, ProfileResponse profile) {
+    public List<RecommendedSchemeResponse> rank(List<EligibleScheme> eligible, ProfileResponse profile) {
         if (eligible.isEmpty()) {
             return List.of();
         }
@@ -47,7 +49,7 @@ public class RecommendationService {
 
         Map<Long, AiRecommendResponse.Result> resultsById = indexById(response);
         return eligible.stream()
-                .map(scheme -> merge(scheme, resultsById.get(scheme.id())))
+                .map(scheme -> merge(scheme, resultsById.get(scheme.summary().id())))
                 .toList();
     }
 
@@ -81,17 +83,27 @@ public class RecommendationService {
         }
     }
 
-    private static List<RecommendedSchemeResponse> unranked(List<EligibleSchemeResponse> eligible) {
+    private static List<RecommendedSchemeResponse> unranked(List<EligibleScheme> eligible) {
         return eligible.stream()
-                .map(scheme -> RecommendedSchemeResponse.of(scheme, null, List.of()))
+                .map(scheme -> RecommendedSchemeResponse.of(scheme.summary(), null, List.of()))
                 .toList();
     }
 
-    private static AiRecommendRequest toRequest(List<EligibleSchemeResponse> eligible, ProfileResponse profile) {
+    private static AiRecommendRequest toRequest(List<EligibleScheme> eligible, ProfileResponse profile) {
         List<AiRecommendRequest.Scheme> schemes = eligible.stream()
-                .map(s -> new AiRecommendRequest.Scheme(s.id(), s.name(), s.description(), s.category()))
+                .map(scheme -> new AiRecommendRequest.Scheme(
+                        scheme.summary().id(),
+                        scheme.summary().name(),
+                        scheme.summary().description(),
+                        scheme.summary().category(),
+                        scheme.rules().stream()
+                                .map(rule -> new AiRecommendRequest.Rule(
+                                        rule.field(), rule.operator(), rule.value(), rule.logicalGroup()))
+                                .toList(),
+                        scheme.stateIds(),
+                        scheme.districtIds()))
                 .toList();
-        return new AiRecommendRequest(profile, schemes);
+        return new AiRecommendRequest(AiRecommendRequest.Profile.from(profile), schemes);
     }
 
     private static Map<Long, AiRecommendResponse.Result> indexById(AiRecommendResponse response) {
@@ -107,11 +119,10 @@ public class RecommendationService {
         return byId;
     }
 
-    private static RecommendedSchemeResponse merge(EligibleSchemeResponse scheme,
-                                                   AiRecommendResponse.Result result) {
+    private static RecommendedSchemeResponse merge(EligibleScheme scheme, AiRecommendResponse.Result result) {
         if (result == null) {
-            return RecommendedSchemeResponse.of(scheme, null, List.of());
+            return RecommendedSchemeResponse.of(scheme.summary(), null, List.of());
         }
-        return RecommendedSchemeResponse.of(scheme, result.relevanceScore(), result.explanation());
+        return RecommendedSchemeResponse.of(scheme.summary(), result.relevanceScore(), result.explanation());
     }
 }
